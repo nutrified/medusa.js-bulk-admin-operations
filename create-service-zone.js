@@ -61,19 +61,93 @@ async function createServiceZoneInteractive() {
     // ==========================================
     console.log("📋 Step 2: Get Fulfillment Set")
 
-    // Check if fulfillment set exists for this location
-    const { createFulfillmentSet } = await inquirer.prompt([
-      {
-        type: 'confirm',
-        name: 'createFulfillmentSet',
-        message: `Create a new fulfillment set for ${selectedLocation.name}?`,
-        default: true
-      }
-    ])
+    // Get the stock location details with fulfillment sets
+    const locationDetailsResponse = await medusa.client.request(
+      'GET',
+      `/admin/stock-locations/${stockLocationId}?fields=*fulfillment_sets`
+    )
+
+    const existingFulfillmentSets = locationDetailsResponse.stock_location?.fulfillment_sets || []
 
     let fulfillmentSetId
 
-    if (createFulfillmentSet) {
+    if (existingFulfillmentSets.length > 0) {
+      // Show existing fulfillment sets
+      const { fulfillmentSetAction } = await inquirer.prompt([
+        {
+          type: 'list',
+          name: 'fulfillmentSetAction',
+          message: `${selectedLocation.name} has ${existingFulfillmentSets.length} fulfillment set(s). What would you like to do?`,
+          choices: [
+            { name: 'Use existing fulfillment set', value: 'use' },
+            { name: 'Create new fulfillment set', value: 'create' }
+          ]
+        }
+      ])
+
+      if (fulfillmentSetAction === 'use') {
+        if (existingFulfillmentSets.length === 1) {
+          // Auto-select if only one
+          fulfillmentSetId = existingFulfillmentSets[0].id
+          console.log(`✅ Using fulfillment set: ${existingFulfillmentSets[0].name || fulfillmentSetId}\n`)
+        } else {
+          // Let user select
+          const { selectedFulfillmentSetId } = await inquirer.prompt([
+            {
+              type: 'list',
+              name: 'selectedFulfillmentSetId',
+              message: 'Select a fulfillment set:',
+              choices: existingFulfillmentSets.map(fs => ({
+                name: `${fs.name || 'Unnamed'} (${fs.type || 'unknown'}) - ${fs.id}`,
+                value: fs.id
+              }))
+            }
+          ])
+          fulfillmentSetId = selectedFulfillmentSetId
+          const selected = existingFulfillmentSets.find(fs => fs.id === fulfillmentSetId)
+          console.log(`✅ Using fulfillment set: ${selected.name || fulfillmentSetId}\n`)
+        }
+      } else {
+        // Create new
+        const { fulfillmentSetName, fulfillmentSetType } = await inquirer.prompt([
+          {
+            type: 'input',
+            name: 'fulfillmentSetName',
+            message: 'Enter fulfillment set name:',
+            default: 'Shipping'
+          },
+          {
+            type: 'list',
+            name: 'fulfillmentSetType',
+            message: 'Select fulfillment set type:',
+            choices: [
+              { name: 'Shipping (default)', value: 'shipping' },
+              { name: 'Pickup', value: 'pickup' }
+            ]
+          }
+        ])
+
+        console.log(`\n➕ Creating fulfillment set...`)
+        const createResponse = await medusa.client.request(
+          'POST',
+          `/admin/stock-locations/${stockLocationId}/fulfillment-sets`,
+          {
+            name: fulfillmentSetName,
+            type: fulfillmentSetType
+          }
+        )
+
+        // The response structure might be different, try multiple paths
+        fulfillmentSetId = createResponse.fulfillment_set?.id ||
+                          createResponse.id ||
+                          createResponse.data?.id
+
+        console.log(`✅ Created fulfillment set: ${fulfillmentSetId}\n`)
+      }
+    } else {
+      // No existing fulfillment sets, create one
+      console.log(`No existing fulfillment sets found. Let's create one.\n`)
+
       const { fulfillmentSetName, fulfillmentSetType } = await inquirer.prompt([
         {
           type: 'input',
@@ -102,19 +176,18 @@ async function createServiceZoneInteractive() {
         }
       )
 
-      fulfillmentSetId = createResponse.fulfillment_set?.id
+      // The response structure might be different, try multiple paths
+      fulfillmentSetId = createResponse.fulfillment_set?.id ||
+                        createResponse.id ||
+                        createResponse.data?.id
+
       console.log(`✅ Created fulfillment set: ${fulfillmentSetId}\n`)
-    } else {
-      const { manualFulfillmentSetId } = await inquirer.prompt([
-        {
-          type: 'input',
-          name: 'manualFulfillmentSetId',
-          message: 'Enter fulfillment set ID:',
-          validate: (input) => input.length > 0 || 'Fulfillment set ID is required'
-        }
-      ])
-      fulfillmentSetId = manualFulfillmentSetId
-      console.log(`✅ Using fulfillment set: ${fulfillmentSetId}\n`)
+    }
+
+    // Validate we have a fulfillment set ID
+    if (!fulfillmentSetId) {
+      console.error("❌ Failed to get fulfillment set ID")
+      process.exit(1)
     }
 
     // ==========================================
@@ -201,17 +274,36 @@ async function createServiceZoneInteractive() {
         }))
       }
 
+      let excludedCount = 0
+
       if (countrySource === 'manual') {
         const { manualCountries } = await inquirer.prompt([
           {
             type: 'input',
             name: 'manualCountries',
-            message: 'Enter country codes (comma-separated, e.g., pl,de,fr):',
+            message: `Enter country codes to ${countryMode} (comma-separated, e.g., pl,de,fr):`,
             validate: (input) => input.length > 0 || 'At least one country code is required'
           }
         ])
 
-        targetCountries = manualCountries.split(',').map(c => c.trim().toLowerCase()).filter(Boolean)
+        const manualCountryCodes = manualCountries.split(',').map(c => c.trim().toLowerCase()).filter(Boolean)
+        excludedCount = manualCountryCodes.length
+
+        if (countryMode === 'include') {
+          targetCountries = manualCountryCodes
+        } else if (countryMode === 'exclude') {
+          // Get all available countries and exclude the manual ones
+          console.log("\n🌍 Fetching all available countries for exclusion...")
+          const regionsResponse = await medusa.client.request('GET', '/admin/regions')
+          const regions = regionsResponse.regions || []
+
+          const allCountries = [...new Set(
+            regions.flatMap(r => r.countries?.map(c => c.iso_2?.toLowerCase()) || [])
+          )].filter(Boolean)
+
+          const excludeSet = new Set(manualCountryCodes)
+          targetCountries = allCountries.filter(c => !excludeSet.has(c))
+        }
       } else {
         const { selectedCountries } = await inquirer.prompt([
           {
@@ -223,6 +315,8 @@ async function createServiceZoneInteractive() {
             validate: (input) => input.length > 0 || 'At least one country must be selected'
           }
         ])
+
+        excludedCount = selectedCountries.length
 
         if (countryMode === 'include') {
           targetCountries = selectedCountries
@@ -241,7 +335,11 @@ async function createServiceZoneInteractive() {
         }
       }
 
-      console.log(`✅ ${countryMode === 'include' ? 'Including' : 'Excluding'} ${targetCountries.length} countries`)
+      if (countryMode === 'include') {
+        console.log(`✅ Including ${targetCountries.length} countries`)
+      } else if (countryMode === 'exclude') {
+        console.log(`✅ Excluding ${excludedCount} country(ies), including ${targetCountries.length} countries`)
+      }
     }
 
     // ==========================================
