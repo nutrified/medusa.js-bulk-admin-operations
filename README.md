@@ -180,19 +180,84 @@ This ensures consistency across all scripts and makes it easy to update country 
 
 ## Environment Variables
 
+All scripts support **environment switching** between Development and Production.
+
+### Development Environment (Default)
+
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `MEDUSA_API_URL` | Yes | Base URL of your Medusa instance |
-| `MEDUSA_API_KEY` | Yes | Secret API key for authentication |
+| `MEDUSA_API_URL` | Yes | Base URL of your dev Medusa instance |
+| `MEDUSA_API_KEY` | Yes | Secret API key for dev authentication |
+
+### Production Environment
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `MEDUSA_API_URL_PROD` | Yes | Base URL of your prod Medusa instance |
+| `MEDUSA_API_KEY_PROD` | Yes | Secret API key for prod authentication |
 
 ### Example `.env` File
 
 ```env
-# Medusa Instance
-MEDUSA_API_URL=https://your-medusa-instance.com
+# ===================================
+# DEVELOPMENT ENVIRONMENT
+# ===================================
+MEDUSA_API_URL=https://your-dev-medusa-instance.com
+MEDUSA_API_KEY=sk_your_dev_secret_api_key_here
 
-# Secret API Key
-MEDUSA_API_KEY=sk_your_secret_api_key_here
+# ===================================
+# PRODUCTION ENVIRONMENT
+# ===================================
+MEDUSA_API_URL_PROD=https://your-prod-medusa-instance.com
+MEDUSA_API_KEY_PROD=sk_your_prod_secret_api_key_here
+```
+
+### Selecting Environment
+
+The environment is determined in this order:
+
+1. **Command-line flags** (highest priority)
+2. **settings.json file** (recommended)
+3. **Default to dev** (fallback)
+
+#### Method 1: Using settings.json (Recommended)
+
+Create a `settings.json` file in the project root:
+
+```bash
+cp settings.example.json settings.json
+```
+
+Edit `settings.json`:
+```json
+{
+  "environment": "dev"
+}
+```
+
+Change to `"prod"` when you want to work with production. This setting persists across all script runs.
+
+#### Method 2: Command Line Flags (Override)
+
+```bash
+# Use development
+node create-service-zone.js --dev
+# or
+node create-service-zone.js -d
+
+# Use production
+node create-service-zone.js --prod
+# or
+node create-service-zone.js -p
+```
+
+Command-line flags override the settings.json configuration.
+
+**⚠️ Production Warning**: When running in production mode, you'll see a clear banner:
+```
+🚀 ═══════════════════════════════════════════
+   PRODUCTION ENVIRONMENT
+   ═══════════════════════════════════════════
 ```
 
 ## Usage Examples
