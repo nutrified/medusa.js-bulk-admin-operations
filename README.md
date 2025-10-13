@@ -180,19 +180,64 @@ This ensures consistency across all scripts and makes it easy to update country 
 
 ## Environment Variables
 
+All scripts support **environment switching** between Development and Production.
+
+### Development Environment (Default)
+
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `MEDUSA_API_URL` | Yes | Base URL of your Medusa instance |
-| `MEDUSA_API_KEY` | Yes | Secret API key for authentication |
+| `MEDUSA_API_URL` | Yes | Base URL of your dev Medusa instance |
+| `MEDUSA_API_KEY` | Yes | Secret API key for dev authentication |
+
+### Production Environment
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `MEDUSA_API_URL_PROD` | Yes | Base URL of your prod Medusa instance |
+| `MEDUSA_API_KEY_PROD` | Yes | Secret API key for prod authentication |
 
 ### Example `.env` File
 
 ```env
-# Medusa Instance
-MEDUSA_API_URL=https://your-medusa-instance.com
+# ===================================
+# DEVELOPMENT ENVIRONMENT
+# ===================================
+MEDUSA_API_URL=https://your-dev-medusa-instance.com
+MEDUSA_API_KEY=sk_your_dev_secret_api_key_here
 
-# Secret API Key
-MEDUSA_API_KEY=sk_your_secret_api_key_here
+# ===================================
+# PRODUCTION ENVIRONMENT
+# ===================================
+MEDUSA_API_URL_PROD=https://your-prod-medusa-instance.com
+MEDUSA_API_KEY_PROD=sk_your_prod_secret_api_key_here
+```
+
+### Selecting Environment
+
+**Interactive Mode** (will prompt you):
+```bash
+node create-service-zone.js
+# You'll be asked to select: Development or Production
+```
+
+**Command Line Flags**:
+```bash
+# Use development (default)
+node create-service-zone.js --dev
+# or
+node create-service-zone.js -d
+
+# Use production
+node create-service-zone.js --prod
+# or
+node create-service-zone.js -p
+```
+
+**⚠️ Production Warning**: When running in production mode, you'll see a clear banner:
+```
+🚀 ═══════════════════════════════════════════
+   PRODUCTION ENVIRONMENT
+   ═══════════════════════════════════════════
 ```
 
 ## Usage Examples

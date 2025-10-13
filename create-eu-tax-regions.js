@@ -1,20 +1,19 @@
 import Medusa from "@medusajs/medusa-js"
-import 'dotenv/config.js'
 import { EU_COUNTRIES } from './countries.js'
-
-const medusa = new Medusa({
-  baseUrl: process.env.MEDUSA_API_URL,
-  customHeaders: {
-    "Authorization": `Basic ${process.env.MEDUSA_API_KEY}`
-  }
-})
+import { getConfig, displayEnvironmentBanner } from './config.js'
 
 async function createEUTaxRegions() {
-  // Authenticate with API key
-  if (!process.env.MEDUSA_API_KEY) {
-    console.error("❌ MEDUSA_API_KEY is required in .env file")
-    process.exit(1)
-  }
+  // Get environment-specific configuration
+  const config = await getConfig()
+  displayEnvironmentBanner(config.environment)
+
+  const medusa = new Medusa({
+    baseUrl: config.apiUrl,
+    customHeaders: {
+      "Authorization": `Basic ${config.apiKey}`
+    }
+  })
+
   console.log("✅ Using API key authentication")
 
   // Get existing tax regions
