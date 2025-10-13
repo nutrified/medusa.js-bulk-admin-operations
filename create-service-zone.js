@@ -369,12 +369,18 @@ async function createServiceZoneInteractive() {
     // ==========================================
     // STEP 7: Create or Update Service Zone
     // ==========================================
-    console.log(`\n🔍 Checking for existing service zone: "${zoneName}"...`)
-    const existingZonesResponse = await medusa.client.request(
+    console.log(`\n🔍 Checking for existing service zones...`)
+
+    // Get the stock location again with service zones expanded
+    const locationWithZonesResponse = await medusa.client.request(
       'GET',
-      `/admin/fulfillment-sets/${fulfillmentSetId}/service-zones`
+      `/admin/stock-locations/${stockLocationId}?fields=*fulfillment_sets.service_zones`
     )
-    const existingZones = existingZonesResponse.service_zones || []
+
+    const fulfillmentSet = locationWithZonesResponse.stock_location?.fulfillment_sets?.find(
+      fs => fs.id === fulfillmentSetId
+    )
+    const existingZones = fulfillmentSet?.service_zones || []
     const existingZone = existingZones.find(z => z.name === zoneName)
 
     const serviceZoneData = {
@@ -395,7 +401,7 @@ async function createServiceZoneInteractive() {
       )
 
       console.log(`\n✅ Successfully updated service zone!`)
-      console.log(`   ID: ${response.service_zone?.id}`)
+      console.log(`   ID: ${existingZone.id}`)
       console.log(`   Name: ${zoneName}`)
       console.log(`   Countries: ${targetCountries.length}`)
     } else {
@@ -408,7 +414,7 @@ async function createServiceZoneInteractive() {
       )
 
       console.log(`\n✅ Successfully created service zone!`)
-      console.log(`   ID: ${response.service_zone?.id}`)
+      console.log(`   ID: ${response.service_zone?.id || 'unknown'}`)
       console.log(`   Name: ${zoneName}`)
       console.log(`   Countries: ${targetCountries.length}`)
     }
