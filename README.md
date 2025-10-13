@@ -91,62 +91,76 @@ const TAX_RATE = 5  // Change this to your desired rate
 
 ### Shipping Management
 
-#### Create Service Zone
+#### Create Service Zone (Interactive)
 
-Creates or updates a shipping service zone for a specific warehouse (stock location) with flexible country selection. Service zones define which geographical areas can be served from a particular warehouse.
+Creates or updates a shipping service zone for a specific warehouse (stock location) with an **interactive terminal interface**. Service zones define which geographical areas can be served from a particular warehouse.
 
 ```bash
 node create-service-zone.js
 ```
 
-**What it does:**
-- Finds the stock location (warehouse) by ID or name
-- Gets the fulfillment set associated with that warehouse
-- Creates or updates a service zone with your specified name
-- Supports three country selection modes:
-  - `all`: Include all available countries
-  - `include`: Include only specified countries
-  - `exclude`: Include all countries except specified ones
-- Handles geo-zones for specific regions within countries
+**Interactive Steps:**
 
-**Configuration:**
-Edit the `CONFIG` object at the top of `create-service-zone.js`:
+The script will guide you through:
 
-```javascript
-const CONFIG = {
-  stockLocationId: null,        // Warehouse ID (null = auto-detect)
-  stockLocationName: "EU Warehouse",  // Or search by name
-  zoneName: "EU Shipping Zone",
-  countryMode: "include",       // "all" | "include" | "exclude"
-  countries: EU_COUNTRIES.map(c => c.code.toLowerCase()),
-  geoZones: []                  // Optional: for state/province level zones
-}
+1. **Select Stock Location** - Choose from your existing warehouses
+2. **Fulfillment Set** - Create a new one or enter an existing ID
+3. **Service Zone Name** - Enter a name for your zone
+4. **Country Selection Mode** - Choose how to select countries:
+   - Include specific countries
+   - Include all countries
+   - Exclude specific countries
+5. **Select Countries** - Pick from:
+   - EU Countries (predefined list)
+   - All available countries from your store
+   - Manual entry (comma-separated codes)
+6. **Confirm** - Review summary and proceed
+
+**Features:**
+- ✅ Interactive prompts with arrow key navigation
+- ✅ Checkbox selection for multiple countries
+- ✅ Auto-creates fulfillment sets if needed
+- ✅ Updates existing zones or creates new ones
+- ✅ Validates all inputs
+- ✅ Shows summary before applying changes
+
+**Example Flow:**
 ```
+📦 Step 1: Select Stock Location (Warehouse)
+? What would you like to do? Use existing stock location
+? Select a stock location: European Warehouse (Wieliczka, PL)
+✅ Selected: European Warehouse
 
-**Examples:**
+📋 Step 2: Get Fulfillment Set
+? Create a new fulfillment set for European Warehouse? Yes
+? Enter fulfillment set name: Shipping
+? Select fulfillment set type: Shipping (default)
+✅ Created fulfillment set: fset_01XXXXX
 
-1. **Create zone for EU warehouse serving all EU countries:**
-```javascript
-stockLocationName: "EU Warehouse",
-zoneName: "EU Zone",
-countryMode: "include",
-countries: EU_COUNTRIES.map(c => c.code.toLowerCase())
-```
+🗺️  Step 3: Service Zone Configuration
+? Enter service zone name: EU Zone
 
-2. **Create zone for a warehouse serving all countries globally:**
-```javascript
-stockLocationName: "Global Warehouse",
-zoneName: "Worldwide",
-countryMode: "all",
-countries: []
-```
+🌍 Step 4: Country Selection
+? How do you want to select countries? Include specific countries
 
-3. **Create zone excluding specific countries:**
-```javascript
-stockLocationName: "US Warehouse",
-zoneName: "North America (excl. Mexico)",
-countryMode: "exclude",
-countries: ["mx"]
+📍 Step 5: Select Countries
+? Which countries would you like to work with? EU Countries (predefined list)
+? Select countries to include: (Use arrow keys and space to select)
+  ◉ Austria (AT)
+  ◉ Belgium (BE)
+  ◉ Bulgaria (BG)
+  ...
+✅ Including 27 countries
+
+📝 Summary:
+   Warehouse: European Warehouse
+   Fulfillment Set: fset_01XXXXX
+   Zone Name: EU Zone
+   Countries: 27 countries
+   Codes: at, be, bg, hr, cy, cz, dk, ee, fi, fr...
+
+? Proceed with creating/updating this service zone? Yes
+✅ Successfully created service zone!
 ```
 
 ## Shared Resources
