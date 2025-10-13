@@ -12,6 +12,7 @@
   "description": "",
   "dependencies": {
     "@medusajs/medusa-js": "^6.1.10",
-    "dotenv": "^17.2.3"
+    "dotenv": "^17.2.3",
+    "inquirer": "^12.9.6"
   }
 }

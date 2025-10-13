@@ -7,6 +7,7 @@ A collection of administrative scripts for managing bulk operations in Medusa v2
 Currently includes scripts for:
 - **Tax Region Management** - Bulk create tax regions for multiple countries
 - **VAT Rate Configuration** - Set default VAT rates across all regions
+- **Service Zone Management** - Create and update shipping service zones with flexible country selection
 
 More bulk operation scripts will be added as we build them for our store.
 
@@ -66,8 +67,8 @@ node create-eu-tax-regions.js
 - Skips regions that already exist
 
 **Countries included:**
-- EU: AT, BE, BG, HR, CY, CZ, DK, EE, FI, FR, DE, GR, HU, IE, IT, LV, LT, LU, MT, NL, PL, PT, RO, SK, SI, ES, SE, GB
-- Non-EU: CH, NO, UA, VA, MC
+- EU: AT, BE, BG, HR, CY, CZ, DK, EE, FI, FR, DE, GR, HU, IE, IT, LV, LT, LU, MT, NL, PL, PT, RO, SK, SI, ES, SE
+- Non-EU: CH, GB, MC, NO, UA, VA
 
 #### Set VAT Rates
 
@@ -87,6 +88,95 @@ To change the VAT rate, edit the `TAX_RATE` constant in `set-eu-tax.js`:
 ```javascript
 const TAX_RATE = 5  // Change this to your desired rate
 ```
+
+### Shipping Management
+
+#### Create Service Zone (Interactive)
+
+Creates or updates a shipping service zone for a specific warehouse (stock location) with an **interactive terminal interface**. Service zones define which geographical areas can be served from a particular warehouse.
+
+```bash
+node create-service-zone.js
+```
+
+**Interactive Steps:**
+
+The script will guide you through:
+
+1. **Select Stock Location** - Choose from your existing warehouses
+2. **Fulfillment Set** - Create a new one or enter an existing ID
+3. **Service Zone Name** - Enter a name for your zone
+4. **Country Selection Mode** - Choose how to select countries:
+   - Include specific countries
+   - Include all countries
+   - Exclude specific countries
+5. **Select Countries** - Pick from:
+   - EU Countries (predefined list)
+   - All available countries from your store
+   - Manual entry (comma-separated codes)
+6. **Confirm** - Review summary and proceed
+
+**Features:**
+- ✅ Interactive prompts with arrow key navigation
+- ✅ Checkbox selection for multiple countries
+- ✅ Auto-creates fulfillment sets if needed
+- ✅ Updates existing zones or creates new ones
+- ✅ Validates all inputs
+- ✅ Shows summary before applying changes
+
+**Example Flow:**
+```
+📦 Step 1: Select Stock Location (Warehouse)
+? What would you like to do? Use existing stock location
+? Select a stock location: European Warehouse (Wieliczka, PL)
+✅ Selected: European Warehouse
+
+📋 Step 2: Get Fulfillment Set
+? Create a new fulfillment set for European Warehouse? Yes
+? Enter fulfillment set name: Shipping
+? Select fulfillment set type: Shipping (default)
+✅ Created fulfillment set: fset_01XXXXX
+
+🗺️  Step 3: Service Zone Configuration
+? Enter service zone name: EU Zone
+
+🌍 Step 4: Country Selection
+? How do you want to select countries? Include specific countries
+
+📍 Step 5: Select Countries
+? Which countries would you like to work with? EU Countries (predefined list)
+? Select countries to include: (Use arrow keys and space to select)
+  ◉ Austria (AT)
+  ◉ Belgium (BE)
+  ◉ Bulgaria (BG)
+  ...
+✅ Including 27 countries
+
+📝 Summary:
+   Warehouse: European Warehouse
+   Fulfillment Set: fset_01XXXXX
+   Zone Name: EU Zone
+   Countries: 27 countries
+   Codes: at, be, bg, hr, cy, cz, dk, ee, fi, fr...
+
+? Proceed with creating/updating this service zone? Yes
+✅ Successfully created service zone!
+```
+
+## Shared Resources
+
+### Countries List
+
+The `countries.js` file contains a centralized list of European countries used across all scripts:
+
+```javascript
+import { EU_COUNTRIES, EU_COUNTRY_CODES } from './countries.js'
+
+// EU_COUNTRIES: Array of objects with code and name
+// EU_COUNTRY_CODES: Array of just country codes
+```
+
+This ensures consistency across all scripts and makes it easy to update country lists in one place.
 
 ## Environment Variables
 
