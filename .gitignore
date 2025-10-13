@@ -6,6 +6,9 @@ node_modules/
 .env.local
 .env.*.local
 
+# Local settings
+settings.json
+
 # Logs
 logs
 *.log

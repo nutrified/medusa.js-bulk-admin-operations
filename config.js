@@ -1,5 +1,10 @@
 import 'dotenv/config.js'
-import inquirer from 'inquirer'
+import { readFileSync } from 'fs'
+import { fileURLToPath } from 'url'
+import { dirname, join } from 'path'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 
 let selectedEnvironment = null
 
@@ -12,7 +17,7 @@ export async function getEnvironment() {
     return selectedEnvironment
   }
 
-  // Check if environment is passed as command line argument
+  // 1. Check command line arguments first
   const args = process.argv.slice(2)
   const prodFlag = args.includes('--prod') || args.includes('-p')
   const devFlag = args.includes('--dev') || args.includes('-d')
@@ -27,22 +32,23 @@ export async function getEnvironment() {
     return 'dev'
   }
 
-  // If no flag, prompt the user
-  const { environment } = await inquirer.prompt([
-    {
-      type: 'list',
-      name: 'environment',
-      message: '🌍 Select environment:',
-      choices: [
-        { name: '🔧 Development', value: 'dev' },
-        { name: '🚀 Production', value: 'prod' }
-      ],
-      default: 'dev'
-    }
-  ])
+  // 2. Read from settings.json
+  try {
+    const settingsPath = join(__dirname, 'settings.json')
+    const settingsFile = readFileSync(settingsPath, 'utf-8')
+    const settings = JSON.parse(settingsFile)
 
-  selectedEnvironment = environment
-  return environment
+    if (settings.environment === 'dev' || settings.environment === 'prod') {
+      selectedEnvironment = settings.environment
+      return settings.environment
+    }
+  } catch (err) {
+    // settings.json doesn't exist or is invalid, fall back to default
+  }
+
+  // 3. Default to dev
+  selectedEnvironment = 'dev'
+  return 'dev'
 }
 
 /**

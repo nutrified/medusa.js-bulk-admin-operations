@@ -214,15 +214,33 @@ MEDUSA_API_KEY_PROD=sk_your_prod_secret_api_key_here
 
 ### Selecting Environment
 
-**Interactive Mode** (will prompt you):
+The environment is determined in this order:
+
+1. **Command-line flags** (highest priority)
+2. **settings.json file** (recommended)
+3. **Default to dev** (fallback)
+
+#### Method 1: Using settings.json (Recommended)
+
+Create a `settings.json` file in the project root:
+
 ```bash
-node create-service-zone.js
-# You'll be asked to select: Development or Production
+cp settings.example.json settings.json
 ```
 
-**Command Line Flags**:
+Edit `settings.json`:
+```json
+{
+  "environment": "dev"
+}
+```
+
+Change to `"prod"` when you want to work with production. This setting persists across all script runs.
+
+#### Method 2: Command Line Flags (Override)
+
 ```bash
-# Use development (default)
+# Use development
 node create-service-zone.js --dev
 # or
 node create-service-zone.js -d
@@ -232,6 +250,8 @@ node create-service-zone.js --prod
 # or
 node create-service-zone.js -p
 ```
+
+Command-line flags override the settings.json configuration.
 
 **⚠️ Production Warning**: When running in production mode, you'll see a clear banner:
 ```
