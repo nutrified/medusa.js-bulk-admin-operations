@@ -1,5 +1,6 @@
 import Medusa from "@medusajs/medusa-js"
 import 'dotenv/config.js'
+import { EU_COUNTRY_CODES } from './countries.js'
 
 const medusa = new Medusa({
   baseUrl: process.env.MEDUSA_API_URL,
@@ -7,14 +8,6 @@ const medusa = new Medusa({
     "Authorization": `Basic ${process.env.MEDUSA_API_KEY}`
   }
 })
-
-const EU_COUNTRY_CODES = [
-  "AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR",
-  "DE","GR","HU","IE","IT","LV","LT","LU","MT","NL",
-  "PT","RO","SK","SI","ES","SE","GB",
-  // Non-EU but included
-  "CH","NO","UA","VA","MC"
-]
 
 
 const TAX_RATE = 5

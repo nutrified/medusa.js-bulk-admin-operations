@@ -1,5 +1,6 @@
 import Medusa from "@medusajs/medusa-js"
 import 'dotenv/config.js'
+import { EU_COUNTRIES } from './countries.js'
 
 const medusa = new Medusa({
   baseUrl: process.env.MEDUSA_API_URL,
@@ -7,43 +8,6 @@ const medusa = new Medusa({
     "Authorization": `Basic ${process.env.MEDUSA_API_KEY}`
   }
 })
-
-const EU_COUNTRIES = [
-  { code: "AT", name: "Austria" },
-  { code: "BE", name: "Belgium" },
-  { code: "BG", name: "Bulgaria" },
-  { code: "HR", name: "Croatia" },
-  { code: "CY", name: "Cyprus" },
-  { code: "CZ", name: "Czech Republic" },
-  { code: "DK", name: "Denmark" },
-  { code: "EE", name: "Estonia" },
-  { code: "FI", name: "Finland" },
-  { code: "FR", name: "France" },
-  { code: "DE", name: "Germany" },
-  { code: "GR", name: "Greece" },
-  { code: "HU", name: "Hungary" },
-  { code: "IE", name: "Ireland" },
-  { code: "IT", name: "Italy" },
-  { code: "LV", name: "Latvia" },
-  { code: "LT", name: "Lithuania" },
-  { code: "LU", name: "Luxembourg" },
-  { code: "MT", name: "Malta" },
-  { code: "NL", name: "Netherlands" },
-  { code: "PL", name: "Poland" },
-  { code: "PT", name: "Portugal" },
-  { code: "RO", name: "Romania" },
-  { code: "SK", name: "Slovakia" },
-  { code: "SI", name: "Slovenia" },
-  { code: "ES", name: "Spain" },
-  { code: "SE", name: "Sweden" },
-  { code: "GB", name: "United Kingdom" },
-  // Non-EU but included
-  { code: "CH", name: "Switzerland" },
-  { code: "NO", name: "Norway" },
-  { code: "UA", name: "Ukraine" },
-  { code: "VA", name: "Vatican City" },
-  { code: "MC", name: "Monaco" }
-]
 
 async function createEUTaxRegions() {
   // Authenticate with API key
