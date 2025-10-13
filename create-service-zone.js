@@ -14,18 +14,21 @@ const medusa = new Medusa({
 // ============================================
 
 const CONFIG = {
-  // Service Zone Configuration
-  zoneName: "EU Shipping Zone",
+  // Stock Location (Warehouse) Configuration
+  // Set to null to auto-detect, or specify the ID like "sloc_01XXXXX"
+  // You can also specify a name to search for, like "EU Warehouse"
+  stockLocationId: null,
+  stockLocationName: "Krakow Warehouse",  // e.g., "EU Warehouse" - used if stockLocationId is null
 
-  // Fulfillment Set ID (usually "fulfillment_set_default" or get from your system)
-  fulfillmentSetId: null, // Set to null to auto-detect, or specify like "fset_01XXXXX"
+  // Service Zone Configuration
+  zoneName: "EU",
 
   // Country Selection Mode: "all" | "include" | "exclude"
   countryMode: "include",
 
   // Countries to include/exclude (use 2-letter ISO codes)
   // Only used when countryMode is "include" or "exclude"
-  countries: EU_COUNTRIES.map(c => c.code.toLowerCase()),
+  countries: EU_COUNTRIES.map(c => c.code.toLowerCase("pl")),
 
   // Geo Zone Configuration (areas within countries)
   geoZones: [
@@ -47,25 +50,60 @@ async function createOrUpdateServiceZone() {
   console.log("✅ Using API key authentication")
 
   try {
-    // Step 1: Get or validate fulfillment set
-    let fulfillmentSetId = CONFIG.fulfillmentSetId
+    // Step 1: Get stock location (warehouse)
+    let stockLocationId = CONFIG.stockLocationId
 
-    if (!fulfillmentSetId) {
-      console.log("\n📋 Finding fulfillment sets...")
-      const setsResponse = await medusa.client.request('GET', '/admin/fulfillment-sets')
-      const sets = setsResponse.fulfillment_sets || []
+    if (!stockLocationId) {
+      console.log("\n📦 Finding stock locations...")
+      const locationsResponse = await medusa.client.request('GET', '/admin/stock-locations')
+      const locations = locationsResponse.stock_locations || []
 
-      if (sets.length === 0) {
-        console.error("❌ No fulfillment sets found. Please create one first.")
+      if (locations.length === 0) {
+        console.error("❌ No stock locations found. Please create one first.")
         process.exit(1)
       }
 
-      // Use the first fulfillment set (usually the default shipping one)
-      fulfillmentSetId = sets[0].id
-      console.log(`✅ Using fulfillment set: ${sets[0].name || fulfillmentSetId}`)
+      // If a name is specified, try to find it
+      if (CONFIG.stockLocationName) {
+        const location = locations.find(l =>
+          l.name?.toLowerCase() === CONFIG.stockLocationName.toLowerCase()
+        )
+        if (location) {
+          stockLocationId = location.id
+          console.log(`✅ Found stock location: ${location.name} (${stockLocationId})`)
+        } else {
+          console.error(`❌ Stock location "${CONFIG.stockLocationName}" not found.`)
+          console.log("Available locations:")
+          locations.forEach(l => console.log(`   - ${l.name} (${l.id})`))
+          process.exit(1)
+        }
+      } else {
+        // Use the first stock location
+        stockLocationId = locations[0].id
+        console.log(`✅ Using stock location: ${locations[0].name} (${stockLocationId})`)
+      }
     }
 
-    // Step 2: Get all available countries if using "all" or "exclude" mode
+    // Step 2: Get fulfillment set for this stock location
+    console.log("\n📋 Finding fulfillment set for stock location...")
+    const setsResponse = await medusa.client.request('GET', '/admin/fulfillment-sets')
+    const sets = setsResponse.fulfillment_sets || []
+
+    const fulfillmentSet = sets.find(set =>
+      set.location?.id === stockLocationId ||
+      set.stock_location_id === stockLocationId
+    )
+
+    if (!fulfillmentSet) {
+      console.error(`❌ No fulfillment set found for stock location ${stockLocationId}`)
+      console.error("Please create a fulfillment set for this warehouse first.")
+      process.exit(1)
+    }
+
+    const fulfillmentSetId = fulfillmentSet.id
+    console.log(`✅ Using fulfillment set: ${fulfillmentSet.name || fulfillmentSetId}`)
+
+    // Step 3: Get all available countries if using "all" or "exclude" mode
     let targetCountries = []
 
     if (CONFIG.countryMode === "all") {
@@ -99,7 +137,7 @@ async function createOrUpdateServiceZone() {
       console.log(`✅ Excluding ${CONFIG.countries.length} countries, including ${targetCountries.length} countries`)
     }
 
-    // Step 3: Check if service zone already exists
+    // Step 4: Check if service zone already exists
     console.log(`\n🔍 Checking for existing service zone: "${CONFIG.zoneName}"...`)
     const existingZonesResponse = await medusa.client.request(
       'GET',
@@ -108,7 +146,7 @@ async function createOrUpdateServiceZone() {
     const existingZones = existingZonesResponse.service_zones || []
     const existingZone = existingZones.find(z => z.name === CONFIG.zoneName)
 
-    // Step 4: Prepare service zone data
+    // Step 5: Prepare service zone data
     const serviceZoneData = {
       name: CONFIG.zoneName,
       geo_zones: CONFIG.geoZones.length > 0
@@ -119,7 +157,7 @@ async function createOrUpdateServiceZone() {
           }))
     }
 
-    // Step 5: Create or update service zone
+    // Step 6: Create or update service zone
     if (existingZone) {
       console.log(`\n♻️  Updating existing service zone: ${existingZone.id}`)
 

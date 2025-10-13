@@ -93,14 +93,15 @@ const TAX_RATE = 5  // Change this to your desired rate
 
 #### Create Service Zone
 
-Creates or updates a shipping service zone with flexible country selection. You can include all countries, specific countries, or exclude specific countries.
+Creates or updates a shipping service zone for a specific warehouse (stock location) with flexible country selection. Service zones define which geographical areas can be served from a particular warehouse.
 
 ```bash
 node create-service-zone.js
 ```
 
 **What it does:**
-- Automatically detects or uses a specified fulfillment set
+- Finds the stock location (warehouse) by ID or name
+- Gets the fulfillment set associated with that warehouse
 - Creates or updates a service zone with your specified name
 - Supports three country selection modes:
   - `all`: Include all available countries
@@ -113,32 +114,39 @@ Edit the `CONFIG` object at the top of `create-service-zone.js`:
 
 ```javascript
 const CONFIG = {
+  stockLocationId: null,        // Warehouse ID (null = auto-detect)
+  stockLocationName: "EU Warehouse",  // Or search by name
   zoneName: "EU Shipping Zone",
-  fulfillmentSetId: null,  // null = auto-detect
-  countryMode: "include",  // "all" | "include" | "exclude"
+  countryMode: "include",       // "all" | "include" | "exclude"
   countries: EU_COUNTRIES.map(c => c.code.toLowerCase()),
-  geoZones: []  // Optional: for state/province level zones
+  geoZones: []                  // Optional: for state/province level zones
 }
 ```
 
 **Examples:**
 
-1. **Create zone for all EU countries:**
+1. **Create zone for EU warehouse serving all EU countries:**
 ```javascript
+stockLocationName: "EU Warehouse",
+zoneName: "EU Zone",
 countryMode: "include",
 countries: EU_COUNTRIES.map(c => c.code.toLowerCase())
 ```
 
-2. **Create zone for all countries:**
+2. **Create zone for a warehouse serving all countries globally:**
 ```javascript
+stockLocationName: "Global Warehouse",
+zoneName: "Worldwide",
 countryMode: "all",
 countries: []
 ```
 
 3. **Create zone excluding specific countries:**
 ```javascript
+stockLocationName: "US Warehouse",
+zoneName: "North America (excl. Mexico)",
 countryMode: "exclude",
-countries: ["us", "ca", "mx"]
+countries: ["mx"]
 ```
 
 ## Shared Resources
