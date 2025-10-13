@@ -67,7 +67,12 @@ async function createServiceZoneInteractive() {
       `/admin/stock-locations/${stockLocationId}?fields=*fulfillment_sets`
     )
 
-    const existingFulfillmentSets = locationDetailsResponse.stock_location?.fulfillment_sets || []
+    const allFulfillmentSets = locationDetailsResponse.stock_location?.fulfillment_sets || []
+
+    // Filter out "Manual" fulfillment sets as they're typically incomplete/test data
+    const existingFulfillmentSets = allFulfillmentSets.filter(fs =>
+      fs.name?.toLowerCase() !== 'manual'
+    )
 
     let fulfillmentSetId
 
