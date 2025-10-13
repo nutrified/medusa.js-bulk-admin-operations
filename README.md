@@ -7,6 +7,7 @@ A collection of administrative scripts for managing bulk operations in Medusa v2
 Currently includes scripts for:
 - **Tax Region Management** - Bulk create tax regions for multiple countries
 - **VAT Rate Configuration** - Set default VAT rates across all regions
+- **Service Zone Management** - Create and update shipping service zones with flexible country selection
 
 More bulk operation scripts will be added as we build them for our store.
 
@@ -66,8 +67,8 @@ node create-eu-tax-regions.js
 - Skips regions that already exist
 
 **Countries included:**
-- EU: AT, BE, BG, HR, CY, CZ, DK, EE, FI, FR, DE, GR, HU, IE, IT, LV, LT, LU, MT, NL, PL, PT, RO, SK, SI, ES, SE, GB
-- Non-EU: CH, NO, UA, VA, MC
+- EU: AT, BE, BG, HR, CY, CZ, DK, EE, FI, FR, DE, GR, HU, IE, IT, LV, LT, LU, MT, NL, PL, PT, RO, SK, SI, ES, SE
+- Non-EU: CH, GB, MC, NO, UA, VA
 
 #### Set VAT Rates
 
@@ -87,6 +88,73 @@ To change the VAT rate, edit the `TAX_RATE` constant in `set-eu-tax.js`:
 ```javascript
 const TAX_RATE = 5  // Change this to your desired rate
 ```
+
+### Shipping Management
+
+#### Create Service Zone
+
+Creates or updates a shipping service zone with flexible country selection. You can include all countries, specific countries, or exclude specific countries.
+
+```bash
+node create-service-zone.js
+```
+
+**What it does:**
+- Automatically detects or uses a specified fulfillment set
+- Creates or updates a service zone with your specified name
+- Supports three country selection modes:
+  - `all`: Include all available countries
+  - `include`: Include only specified countries
+  - `exclude`: Include all countries except specified ones
+- Handles geo-zones for specific regions within countries
+
+**Configuration:**
+Edit the `CONFIG` object at the top of `create-service-zone.js`:
+
+```javascript
+const CONFIG = {
+  zoneName: "EU Shipping Zone",
+  fulfillmentSetId: null,  // null = auto-detect
+  countryMode: "include",  // "all" | "include" | "exclude"
+  countries: EU_COUNTRIES.map(c => c.code.toLowerCase()),
+  geoZones: []  // Optional: for state/province level zones
+}
+```
+
+**Examples:**
+
+1. **Create zone for all EU countries:**
+```javascript
+countryMode: "include",
+countries: EU_COUNTRIES.map(c => c.code.toLowerCase())
+```
+
+2. **Create zone for all countries:**
+```javascript
+countryMode: "all",
+countries: []
+```
+
+3. **Create zone excluding specific countries:**
+```javascript
+countryMode: "exclude",
+countries: ["us", "ca", "mx"]
+```
+
+## Shared Resources
+
+### Countries List
+
+The `countries.js` file contains a centralized list of European countries used across all scripts:
+
+```javascript
+import { EU_COUNTRIES, EU_COUNTRY_CODES } from './countries.js'
+
+// EU_COUNTRIES: Array of objects with code and name
+// EU_COUNTRY_CODES: Array of just country codes
+```
+
+This ensures consistency across all scripts and makes it easy to update country lists in one place.
 
 ## Environment Variables
 
