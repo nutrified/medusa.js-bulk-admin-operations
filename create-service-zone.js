@@ -1,4 +1,4 @@
-import Medusa from "@medusajs/medusa-js"
+import { adminClient } from './admin-client.js'
 import inquirer from 'inquirer'
 import { EU_COUNTRIES } from './countries.js'
 import { getConfig, displayEnvironmentBanner } from './config.js'
@@ -8,12 +8,7 @@ async function createServiceZoneInteractive() {
   const config = await getConfig()
   displayEnvironmentBanner(config.environment)
 
-  const medusa = new Medusa({
-    baseUrl: config.apiUrl,
-    customHeaders: {
-      "Authorization": `Basic ${config.apiKey}`
-    }
-  })
+  const request = adminClient(config)
 
   console.log("✅ Using API key authentication\n")
 
@@ -22,7 +17,7 @@ async function createServiceZoneInteractive() {
     // STEP 1: Select Stock Location (Warehouse)
     // ==========================================
     console.log("📦 Step 1: Select Stock Location (Warehouse)")
-    const locationsResponse = await medusa.client.request('GET', '/admin/stock-locations')
+    const locationsResponse = await request('GET', '/admin/stock-locations')
     const locations = locationsResponse.stock_locations || []
 
     if (locations.length === 0) {
@@ -61,7 +56,7 @@ async function createServiceZoneInteractive() {
     console.log("📋 Step 2: Get Fulfillment Set")
 
     // Get the stock location details with fulfillment sets
-    const locationDetailsResponse = await medusa.client.request(
+    const locationDetailsResponse = await request(
       'GET',
       `/admin/stock-locations/${stockLocationId}?fields=*fulfillment_sets`
     )
@@ -132,7 +127,7 @@ async function createServiceZoneInteractive() {
         ])
 
         console.log(`\n➕ Creating fulfillment set...`)
-        const createResponse = await medusa.client.request(
+        const createResponse = await request(
           'POST',
           `/admin/stock-locations/${stockLocationId}/fulfillment-sets`,
           {
@@ -171,7 +166,7 @@ async function createServiceZoneInteractive() {
       ])
 
       console.log(`\n➕ Creating fulfillment set...`)
-      const createResponse = await medusa.client.request(
+      const createResponse = await request(
         'POST',
         `/admin/stock-locations/${stockLocationId}/fulfillment-sets`,
         {
@@ -229,7 +224,7 @@ async function createServiceZoneInteractive() {
 
     if (countryMode === 'all') {
       console.log("\n🌍 Fetching all available countries...")
-      const regionsResponse = await medusa.client.request('GET', '/admin/regions')
+      const regionsResponse = await request('GET', '/admin/regions')
       const regions = regionsResponse.regions || []
 
       targetCountries = [...new Set(
@@ -265,7 +260,7 @@ async function createServiceZoneInteractive() {
         }))
       } else if (countrySource === 'all') {
         console.log("\n🌍 Fetching all available countries...")
-        const regionsResponse = await medusa.client.request('GET', '/admin/regions')
+        const regionsResponse = await request('GET', '/admin/regions')
         const regions = regionsResponse.regions || []
 
         const allCountryCodes = [...new Set(
@@ -298,7 +293,7 @@ async function createServiceZoneInteractive() {
         } else if (countryMode === 'exclude') {
           // Get all available countries and exclude the manual ones
           console.log("\n🌍 Fetching all available countries for exclusion...")
-          const regionsResponse = await medusa.client.request('GET', '/admin/regions')
+          const regionsResponse = await request('GET', '/admin/regions')
           const regions = regionsResponse.regions || []
 
           const allCountries = [...new Set(
@@ -327,7 +322,7 @@ async function createServiceZoneInteractive() {
         } else if (countryMode === 'exclude') {
           // Get all available countries and exclude selected ones
           console.log("\n🌍 Fetching all available countries for exclusion...")
-          const regionsResponse = await medusa.client.request('GET', '/admin/regions')
+          const regionsResponse = await request('GET', '/admin/regions')
           const regions = regionsResponse.regions || []
 
           const allCountries = [...new Set(
@@ -376,7 +371,7 @@ async function createServiceZoneInteractive() {
     console.log(`\n🔍 Checking for existing service zones...`)
 
     // Get the stock location again with service zones expanded
-    const locationWithZonesResponse = await medusa.client.request(
+    const locationWithZonesResponse = await request(
       'GET',
       `/admin/stock-locations/${stockLocationId}?fields=*fulfillment_sets.service_zones`
     )
@@ -398,7 +393,7 @@ async function createServiceZoneInteractive() {
     if (existingZone) {
       console.log(`♻️  Updating existing service zone: ${existingZone.id}`)
 
-      const response = await medusa.client.request(
+      const response = await request(
         'POST',
         `/admin/fulfillment-sets/${fulfillmentSetId}/service-zones/${existingZone.id}`,
         serviceZoneData
@@ -411,7 +406,7 @@ async function createServiceZoneInteractive() {
     } else {
       console.log(`➕ Creating new service zone...`)
 
-      const response = await medusa.client.request(
+      const response = await request(
         'POST',
         `/admin/fulfillment-sets/${fulfillmentSetId}/service-zones`,
         serviceZoneData

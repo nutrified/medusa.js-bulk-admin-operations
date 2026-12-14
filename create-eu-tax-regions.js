@@ -1,4 +1,4 @@
-import Medusa from "@medusajs/medusa-js"
+import { adminClient } from './admin-client.js'
 import { EU_COUNTRIES } from './countries.js'
 import { getConfig, displayEnvironmentBanner } from './config.js'
 
@@ -7,17 +7,12 @@ async function createEUTaxRegions() {
   const config = await getConfig()
   displayEnvironmentBanner(config.environment)
 
-  const medusa = new Medusa({
-    baseUrl: config.apiUrl,
-    customHeaders: {
-      "Authorization": `Basic ${config.apiKey}`
-    }
-  })
+  const request = adminClient(config)
 
   console.log("✅ Using API key authentication")
 
   // Get existing tax regions
-  const response = await medusa.client.request('GET', '/admin/tax-regions')
+  const response = await request('GET', '/admin/tax-regions')
   const existingRegions = response.tax_regions || []
   const existingCountryCodes = existingRegions.map(r => r.country_code?.toUpperCase())
 
@@ -31,7 +26,7 @@ async function createEUTaxRegions() {
     }
 
     try {
-      await medusa.client.request('POST', '/admin/tax-regions', {
+      await request('POST', '/admin/tax-regions', {
         country_code: country.code.toLowerCase(),
         provider_id: "tp_system"
       })

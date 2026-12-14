@@ -1,4 +1,4 @@
-import Medusa from "@medusajs/medusa-js"
+import { adminClient } from './admin-client.js'
 import { EU_COUNTRY_CODES } from './countries.js'
 import { getConfig, displayEnvironmentBanner } from './config.js'
 
@@ -9,12 +9,7 @@ async function setEUTaxRates() {
   const config = await getConfig()
   displayEnvironmentBanner(config.environment)
 
-  const medusa = new Medusa({
-    baseUrl: config.apiUrl,
-    customHeaders: {
-      "Authorization": `Basic ${config.apiKey}`
-    }
-  })
+  const request = adminClient(config)
 
   console.log("✅ Using API key authentication")
 
@@ -25,7 +20,7 @@ async function setEUTaxRates() {
   let hasMore = true
 
   while (hasMore) {
-    const response = await medusa.client.request('GET', `/admin/tax-regions?limit=${limit}&offset=${offset}`)
+    const response = await request('GET', `/admin/tax-regions?limit=${limit}&offset=${offset}`)
     const tax_regions = response.tax_regions || []
     allTaxRegions = allTaxRegions.concat(tax_regions)
 
@@ -43,7 +38,7 @@ async function setEUTaxRates() {
     if (countryCode && EU_COUNTRY_CODES.includes(countryCode)) {
       console.log(`→ Setting ${TAX_RATE}% tax for tax region: ${countryCode}`)
       try {
-        await medusa.admin.taxRates.create({
+        await request('POST', '/admin/tax-rates', {
           tax_region_id: taxRegion.id,
           rate: TAX_RATE,
           name: "VAT",
